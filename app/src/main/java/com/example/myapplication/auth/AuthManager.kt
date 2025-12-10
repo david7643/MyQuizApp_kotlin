@@ -1,0 +1,73 @@
+package com.example.myapplication.auth
+
+import android.content.Context
+
+object AuthManager {
+
+    private const val PREF_NAME = "auth_pref"
+    private const val KEY_USER_ID = "saved_user_id"
+    private const val KEY_SAVED_ID_TEXT = "saved_id_text"
+
+    // 앱이 켜져있는 동안 로그인 정보를 담아둘 변수 (세션)
+    private var sessionUserId: Long? = null
+
+    fun setLoggedIn(context: Context, userId: Long, isKeepLogin: Boolean) {
+        sessionUserId = userId
+
+        val pref = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val editor = pref.edit()
+
+        if (isKeepLogin) {
+            editor.putLong(KEY_USER_ID, userId)
+        } else {
+            editor.remove(KEY_USER_ID)
+        }
+        editor.apply()
+    }
+
+    fun setSavedIdForDisplay(context: Context, id: String, isSave: Boolean) {
+        val pref = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val editor = pref.edit()
+        if (isSave) {
+            editor.putString(KEY_SAVED_ID_TEXT, id)
+        } else {
+            editor.remove(KEY_SAVED_ID_TEXT)
+        }
+        editor.apply()
+    }
+
+    fun getSavedIdForDisplay(context: Context): String? {
+        val pref = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        return pref.getString(KEY_SAVED_ID_TEXT, null)
+    }
+
+    fun getUserId(context: Context): Long? {
+        if (sessionUserId != null) {
+            return sessionUserId
+        }
+        val pref = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        val savedId = pref.getLong(KEY_USER_ID, -1L)
+
+        return if (savedId != -1L) {
+            sessionUserId = savedId
+            savedId
+        } else {
+            null
+        }
+    }
+
+    fun isLoggedIn(context: Context): Boolean {
+        return getUserId(context) != null
+    }
+
+    fun logout(context: Context) {
+        sessionUserId = null
+
+        val pref = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        pref.edit().remove(KEY_USER_ID).apply()
+
+        val goalPref = context.getSharedPreferences("GoalPrefs", Context.MODE_PRIVATE)
+        goalPref.edit().clear().apply()
+
+    }
+}
